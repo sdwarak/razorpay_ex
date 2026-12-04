@@ -122,4 +122,48 @@ defmodule RazorpayEx.SecurityTest do
                )
     end
   end
+
+  describe "error inspection masking (SEC-06)" do
+    test "inspecting an error does not print the raw response body" do
+      error =
+        RazorpayEx.Error.from_map(
+          %{
+            "code" => "BAD_REQUEST_ERROR",
+            "description" => "x",
+            "metadata" => %{"email" => "a@b.c"}
+          },
+          400
+        )
+
+      inspected = inspect(error)
+
+      refute inspected =~ "http_body"
+      refute inspected =~ "BAD_REQUEST_ERROR\",\"description"
+      assert inspected =~ "BAD_REQUEST_ERROR"
+    end
+  end
+
+  describe "transport security (SEC-07)" do
+    test "refuses a non-HTTPS base URL" do
+      Application.put_env(:razorpay_ex, :api_base_url, "http://api.razorpay.com/v1")
+
+      assert {:error, %RazorpayEx.Error{code: "INSECURE_BASE_URL"}} =
+               Client.request(:get, "/payments")
+    after
+      Application.delete_env(:razorpay_ex, :api_base_url)
+    end
+
+    test "allows loopback over HTTP so local stubs work" do
+      Application.put_env(:razorpay_ex, :api_base_url, "http://localhost:9999/v1")
+
+      expect(RazorpayEx.HttpClientMock, :request, fn :get, url, _b, _h, _o ->
+        assert url == "http://localhost:9999/v1/payments"
+        {:ok, %{status_code: 200, body: "[]", headers: []}}
+      end)
+
+      assert {:ok, []} = Client.request(:get, "/payments")
+    after
+      Application.delete_env(:razorpay_ex, :api_base_url)
+    end
+  end
 end

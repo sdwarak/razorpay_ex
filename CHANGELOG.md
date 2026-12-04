@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.4.1] - 2026-12-05
+
+### Security
+- `RazorpayEx.Client` refuses to send credentials to a non-HTTPS base URL. A
+  configured `api_base_url` of `http://` would have put the key secret on the
+  wire in cleartext; it now returns `{:error, %RazorpayEx.Error{code: "INSECURE_BASE_URL"}}`.
+  Loopback (`localhost`, `127.0.0.1`, `::1`) is still allowed over HTTP so local
+  stubs and tests work
+- `%RazorpayEx.Error{}` no longer prints `http_body` when inspected. The raw
+  response body duplicates the parsed fields and can carry customer data (email,
+  contact, card network and last four), so `Logger.error(inspect(error))` was
+  writing PII to logs
+
+### Added
+- Tests for both: `SEC-06` (error inspection) and `SEC-07` (transport security)
+
 ## [0.4.0] - 2026-11-13
 
 ### Added

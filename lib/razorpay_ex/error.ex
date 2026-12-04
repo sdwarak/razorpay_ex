@@ -36,6 +36,10 @@ defmodule RazorpayEx.Error do
     - `http_body`: Raw HTTP response body
   """
 
+  # The raw response body is a duplicate of the fields above and can carry
+  # customer data (email, contact, card network and last four). Excluding it
+  # from Inspect keeps `Logger.error(inspect(error))` from writing PII to logs.
+  @derive {Inspect, except: [:http_body]}
   defstruct [
     :code,
     :description,

@@ -95,25 +95,59 @@ defmodule RazorpayEx.Client do
   @spec raw_request(http_method, String.t(), map(), request_options()) ::
           {:ok, map()} | {:error, Error.t()}
   def raw_request(method, path, data \\ %{}, opts \\ []) do
-    url = build_url(path, opts) |> append_query(Keyword.get(opts, :params, %{}))
-    headers = build_headers(opts)
-    body = encode_body(data, method)
+    with :ok <- ensure_secure_base(opts) do
+      url = build_url(path, opts) |> append_query(Keyword.get(opts, :params, %{}))
 
-    timeout = Keyword.get(opts, :timeout, Config.timeout())
+      headers = build_headers(opts)
+      body = encode_body(data, method)
 
-    transport = %{
-      method: method,
-      url: url,
-      body: body,
-      headers: headers,
-      options: [timeout: timeout, recv_timeout: timeout]
-    }
+      timeout = Keyword.get(opts, :timeout, Config.timeout())
 
-    transport
-    |> attempt(Keyword.get(opts, :retry, 0), Keyword.get(opts, :retry_delay, @default_retry_delay))
-    |> case do
-      {:ok, response} -> {:ok, response}
-      {:error, _reason} -> {:error, Error.new(:network_error, "HTTP request failed")}
+      transport = %{
+        method: method,
+        url: url,
+        body: body,
+        headers: headers,
+        options: [timeout: timeout, recv_timeout: timeout]
+      }
+
+      transport
+      |> attempt(
+        Keyword.get(opts, :retry, 0),
+        Keyword.get(opts, :retry_delay, @default_retry_delay)
+      )
+      |> case do
+        {:ok, response} -> {:ok, response}
+        {:error, _reason} -> {:error, Error.new(:network_error, "HTTP request failed")}
+      end
+    end
+  end
+
+  # A payments client must never put a key secret on the wire in cleartext.
+  # Loopback is allowed so tests and local stubs can use a plain HTTP server;
+  # every other host must be HTTPS.
+  defp ensure_secure_base(opts) do
+    base =
+      case Keyword.get(opts, :host, :api) do
+        :auth -> Config.auth_base_url()
+        _ -> Config.api_base_url()
+      end
+
+    uri = URI.parse(base)
+
+    cond do
+      uri.scheme == "https" ->
+        :ok
+
+      uri.scheme == "http" and uri.host in ["localhost", "127.0.0.1", "::1"] ->
+        :ok
+
+      true ->
+        {:error,
+         Error.new(
+           :insecure_base_url,
+           "Refusing to send credentials over #{uri.scheme || "an unknown"} scheme: #{base}"
+         )}
     end
   end
 
