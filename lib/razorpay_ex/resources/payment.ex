@@ -82,12 +82,15 @@ defmodule RazorpayEx.Payment do
 
       {:ok, payment} = RazorpayEx.Payment.fetch("pay_29QQoUBi66xm2f")
   """
-  @spec fetch(String.t()) :: {:ok, t()} | {:error, RazorpayEx.Error.t()}
-  def fetch(id) when is_binary(id) and id != "" do
-    Client.request(:get, "/payments/#{URI.encode_www_form(id)}")
+  @spec fetch(String.t(), keyword()) :: {:ok, t()} | {:error, RazorpayEx.Error.t()}
+  def fetch(id, opts \\ [])
+
+  def fetch(id, opts) when is_binary(id) and id != "" do
+    Client.request(:get, "/payments/#{URI.encode_www_form(id)}", %{}, opts)
   end
 
-  def fetch(_id), do: {:error, RazorpayEx.Error.new(:bad_request, "Invalid payment ID", 400)}
+  def fetch(_id, _opts),
+    do: {:error, RazorpayEx.Error.new(:bad_request, "Invalid payment ID", 400)}
 
   @doc """
   Lists all payments with optional filters.
@@ -104,9 +107,9 @@ defmodule RazorpayEx.Payment do
       # List payments from a specific date
       {:ok, payments} = RazorpayEx.Payment.all(%{from: 1633046400, to: 1633132800})
   """
-  @spec all(map()) :: {:ok, list(t())} | {:error, RazorpayEx.Error.t()}
-  def all(params \\ %{}) do
-    Client.request(:get, "/payments", %{}, params: params)
+  @spec all(map(), keyword()) :: {:ok, list(t())} | {:error, RazorpayEx.Error.t()}
+  def all(params \\ %{}, opts \\ []) do
+    Client.request(:get, "/payments", %{}, Keyword.put(opts, :params, params))
   end
 
   @doc """
@@ -165,12 +168,15 @@ defmodule RazorpayEx.Payment do
 
       {:ok, card_details} = RazorpayEx.Payment.card("pay_29QQoUBi66xm2f")
   """
-  @spec card(String.t()) :: {:ok, map()} | {:error, RazorpayEx.Error.t()}
-  def card(id) when is_binary(id) and id != "" do
-    Client.request(:get, "/payments/#{URI.encode_www_form(id)}/card")
+  @spec card(String.t(), keyword()) :: {:ok, map()} | {:error, RazorpayEx.Error.t()}
+  def card(id, opts \\ [])
+
+  def card(id, opts) when is_binary(id) and id != "" do
+    Client.request(:get, "/payments/#{URI.encode_www_form(id)}/card", %{}, opts)
   end
 
-  def card(_id), do: {:error, RazorpayEx.Error.new(:bad_request, "Invalid payment ID", 400)}
+  def card(_id, _opts),
+    do: {:error, RazorpayEx.Error.new(:bad_request, "Invalid payment ID", 400)}
 
   @doc """
   Gets bank transfer details for a payment.
@@ -183,12 +189,14 @@ defmodule RazorpayEx.Payment do
 
       {:ok, bank_transfer} = RazorpayEx.Payment.bank_transfer("pay_29QQoUBi66xm2f")
   """
-  @spec bank_transfer(String.t()) :: {:ok, map()} | {:error, RazorpayEx.Error.t()}
-  def bank_transfer(id) when is_binary(id) and id != "" do
-    Client.request(:get, "/payments/#{URI.encode_www_form(id)}/bank_transfer")
+  @spec bank_transfer(String.t(), keyword()) :: {:ok, map()} | {:error, RazorpayEx.Error.t()}
+  def bank_transfer(id, opts \\ [])
+
+  def bank_transfer(id, opts) when is_binary(id) and id != "" do
+    Client.request(:get, "/payments/#{URI.encode_www_form(id)}/bank_transfer", %{}, opts)
   end
 
-  def bank_transfer(_id),
+  def bank_transfer(_id, _opts),
     do: {:error, RazorpayEx.Error.new(:bad_request, "Invalid payment ID", 400)}
 
   @doc """
@@ -202,12 +210,15 @@ defmodule RazorpayEx.Payment do
 
       {:ok, payment} = RazorpayEx.Payment.refresh("pay_29QQoUBi66xm2f")
   """
-  @spec refresh(String.t()) :: {:ok, t()} | {:error, RazorpayEx.Error.t()}
-  def refresh(id) when is_binary(id) and id != "" do
-    Client.request(:post, "/payments/#{URI.encode_www_form(id)}/refresh", %{})
+  @spec refresh(String.t(), keyword()) :: {:ok, t()} | {:error, RazorpayEx.Error.t()}
+  def refresh(id, opts \\ [])
+
+  def refresh(id, opts) when is_binary(id) and id != "" do
+    Client.request(:post, "/payments/#{URI.encode_www_form(id)}/refresh", %{}, opts)
   end
 
-  def refresh(_id), do: {:error, RazorpayEx.Error.new(:bad_request, "Invalid payment ID", 400)}
+  def refresh(_id, _opts),
+    do: {:error, RazorpayEx.Error.new(:bad_request, "Invalid payment ID", 400)}
 
   @doc """
   Updates payment details.
@@ -223,11 +234,13 @@ defmodule RazorpayEx.Payment do
         notes: %{updated_reason: "Customer requested update"}
       })
   """
-  @spec update(String.t(), map()) :: {:ok, t()} | {:error, RazorpayEx.Error.t()}
-  def update(id, params) when is_binary(id) and id != "" do
-    Client.request(:patch, "/payments/#{URI.encode_www_form(id)}", params)
+  @spec update(String.t(), map(), keyword()) :: {:ok, t()} | {:error, RazorpayEx.Error.t()}
+  def update(id, params, opts \\ [])
+
+  def update(id, params, opts) when is_binary(id) and id != "" do
+    Client.request(:patch, "/payments/#{URI.encode_www_form(id)}", params, opts)
   end
 
-  def update(_id, _params),
+  def update(_id, _params, _opts),
     do: {:error, RazorpayEx.Error.new(:bad_request, "Invalid payment ID", 400)}
 end

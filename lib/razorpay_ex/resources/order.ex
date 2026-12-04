@@ -105,12 +105,14 @@ defmodule RazorpayEx.Order do
 
       {:ok, order} = RazorpayEx.Order.fetch("order_9A33XWu170gUtm")
   """
-  @spec fetch(String.t()) :: {:ok, t()} | {:error, RazorpayEx.Error.t()}
-  def fetch(id) when is_binary(id) and id != "" do
-    Client.request(:get, "/orders/#{URI.encode_www_form(id)}")
+  @spec fetch(String.t(), keyword()) :: {:ok, t()} | {:error, RazorpayEx.Error.t()}
+  def fetch(id, opts \\ [])
+
+  def fetch(id, opts) when is_binary(id) and id != "" do
+    Client.request(:get, "/orders/#{URI.encode_www_form(id)}", %{}, opts)
   end
 
-  def fetch(_id), do: {:error, RazorpayEx.Error.new(:bad_request, "Invalid order ID", 400)}
+  def fetch(_id, _opts), do: {:error, RazorpayEx.Error.new(:bad_request, "Invalid order ID", 400)}
 
   @doc """
   Lists all orders with optional filters.
@@ -127,9 +129,9 @@ defmodule RazorpayEx.Order do
       # List authorized orders
       {:ok, orders} = RazorpayEx.Order.all(%{status: "authorized"})
   """
-  @spec all(map()) :: {:ok, list(t())} | {:error, RazorpayEx.Error.t()}
-  def all(params \\ %{}) do
-    Client.request(:get, "/orders", %{}, params: params)
+  @spec all(map(), keyword()) :: {:ok, list(t())} | {:error, RazorpayEx.Error.t()}
+  def all(params \\ %{}, opts \\ []) do
+    Client.request(:get, "/orders", %{}, Keyword.put(opts, :params, params))
   end
 
   @doc """
@@ -146,12 +148,14 @@ defmodule RazorpayEx.Order do
         notes: %{updated_reason: "Customer requested update"}
       })
   """
-  @spec update(String.t(), map()) :: {:ok, t()} | {:error, RazorpayEx.Error.t()}
-  def update(id, params) when is_binary(id) and id != "" do
-    Client.request(:patch, "/orders/#{URI.encode_www_form(id)}", params)
+  @spec update(String.t(), map(), keyword()) :: {:ok, t()} | {:error, RazorpayEx.Error.t()}
+  def update(id, params, opts \\ [])
+
+  def update(id, params, opts) when is_binary(id) and id != "" do
+    Client.request(:patch, "/orders/#{URI.encode_www_form(id)}", params, opts)
   end
 
-  def update(_id, _params),
+  def update(_id, _params, _opts),
     do: {:error, RazorpayEx.Error.new(:bad_request, "Invalid order ID", 400)}
 
   @doc """
@@ -166,14 +170,19 @@ defmodule RazorpayEx.Order do
 
       {:ok, payments} = RazorpayEx.Order.payments("order_9A33XWu170gUtm")
   """
-  @spec payments(String.t(), map()) ::
-          {:ok, list(RazorpayEx.Payment.t())} | {:error, Razorpay.Error.t()}
-  def payments(id, params \\ %{})
+  @spec payments(String.t(), map(), keyword()) ::
+          {:ok, list(RazorpayEx.Payment.t())} | {:error, RazorpayEx.Error.t()}
+  def payments(id, params \\ %{}, opts \\ [])
 
-  def payments(id, params) when is_binary(id) and id != "" do
-    Client.request(:get, "/orders/#{URI.encode_www_form(id)}/payments", %{}, params: params)
+  def payments(id, params, opts) when is_binary(id) and id != "" do
+    Client.request(
+      :get,
+      "/orders/#{URI.encode_www_form(id)}/payments",
+      %{},
+      Keyword.put(opts, :params, params)
+    )
   end
 
-  def payments(_id, _params),
+  def payments(_id, _params, _opts),
     do: {:error, RazorpayEx.Error.new(:bad_request, "Invalid order ID", 400)}
 end

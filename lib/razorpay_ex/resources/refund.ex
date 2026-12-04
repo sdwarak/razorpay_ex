@@ -112,12 +112,15 @@ defmodule RazorpayEx.Refund do
 
       {:ok, refund} = RazorpayEx.Refund.fetch("rfnd_9A33XWu170gUtm")
   """
-  @spec fetch(String.t()) :: {:ok, t()} | {:error, RazorpayEx.Error.t()}
-  def fetch(id) when is_binary(id) and id != "" do
-    Client.request(:get, "/refunds/#{URI.encode_www_form(id)}")
+  @spec fetch(String.t(), keyword()) :: {:ok, t()} | {:error, RazorpayEx.Error.t()}
+  def fetch(id, opts \\ [])
+
+  def fetch(id, opts) when is_binary(id) and id != "" do
+    Client.request(:get, "/refunds/#{URI.encode_www_form(id)}", %{}, opts)
   end
 
-  def fetch(_id), do: {:error, RazorpayEx.Error.new(:bad_request, "Invalid refund ID", 400)}
+  def fetch(_id, _opts),
+    do: {:error, RazorpayEx.Error.new(:bad_request, "Invalid refund ID", 400)}
 
   @doc """
   Lists all refunds with optional filters.
@@ -134,9 +137,9 @@ defmodule RazorpayEx.Refund do
       # List refunds for a specific payment
       {:ok, refunds} = RazorpayEx.Refund.all(%{payment_id: "pay_29QQoUBi66xm2f"})
   """
-  @spec all(map()) :: {:ok, list(t())} | {:error, RazorpayEx.Error.t()}
-  def all(params \\ %{}) do
-    Client.request(:get, "/refunds", %{}, params: params)
+  @spec all(map(), keyword()) :: {:ok, list(t())} | {:error, RazorpayEx.Error.t()}
+  def all(params \\ %{}, opts \\ []) do
+    Client.request(:get, "/refunds", %{}, Keyword.put(opts, :params, params))
   end
 
   @doc """
@@ -151,20 +154,21 @@ defmodule RazorpayEx.Refund do
 
       {:ok, refunds} = RazorpayEx.Refund.for_payment("pay_29QQoUBi66xm2f")
   """
-  @spec for_payment(String.t(), map()) :: {:ok, list(t())} | {:error, RazorpayEx.Error.t()}
-  def for_payment(payment_id, params \\ %{})
+  @spec for_payment(String.t(), map(), keyword()) ::
+          {:ok, list(t())} | {:error, RazorpayEx.Error.t()}
+  def for_payment(payment_id, params \\ %{}, opts \\ [])
 
-  def for_payment(payment_id, params)
+  def for_payment(payment_id, params, opts)
       when is_binary(payment_id) and payment_id != "" do
     Client.request(
       :get,
       "/payments/#{URI.encode_www_form(payment_id)}/refunds",
       %{},
-      params: params
+      Keyword.put(opts, :params, params)
     )
   end
 
-  def for_payment(_payment_id, _params),
+  def for_payment(_payment_id, _params, _opts),
     do: {:error, RazorpayEx.Error.new(:bad_request, "Invalid payment ID", 400)}
 
   # Razorpay scopes idempotency per endpoint, and refunds use their own header.

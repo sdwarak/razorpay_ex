@@ -26,6 +26,14 @@
 - `RazorpayEx.Idempotency`, the shared header helper
 
 ### Changed
+- **Every resource function accepts request options.** `Payment.fetch/2`,
+  `Order.fetch/2`, `Refund.fetch/2`, `Customer.fetch/2`, `Payment.all/2`,
+  `Order.all/2`, `Refund.all/2`, `Customer.all/2`, `Payment.card/2`,
+  `Payment.bank_transfer/2`, `Payment.refresh/2`, `Payment.update/3`,
+  `Order.update/3`, `Order.payments/3`, `Refund.for_payment/3`,
+  `Customer.create/2`, `Customer.update/3`. Without this,
+  `require_explicit_credentials` would have made every resource function fail,
+  because none of them could pass a credential
 - `Order.create/1` is now `Order.create/2` and `Payment.capture/2` is now
   `Payment.capture/3`; both keep their old arity through a default argument, so
   existing calls compile unchanged

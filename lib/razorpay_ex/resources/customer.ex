@@ -64,9 +64,9 @@ defmodule RazorpayEx.Customer do
         }
       })
   """
-  @spec create(map()) :: {:ok, t()} | {:error, RazorpayEx.Error.t()}
-  def create(params) do
-    Client.request(:post, "/customers", params)
+  @spec create(map(), keyword()) :: {:ok, t()} | {:error, RazorpayEx.Error.t()}
+  def create(params, opts \\ []) do
+    Client.request(:post, "/customers", params, opts)
   end
 
   @doc """
@@ -76,16 +76,24 @@ defmodule RazorpayEx.Customer do
 
     - `id`: Customer ID
 
+  ## Options
+
+    - `:key_id`, `:key_secret`, `:access_token` - per-request credentials, for a
+      multi-tenant application that serves several merchants
+
   ## Examples
 
       {:ok, customer} = RazorpayEx.Customer.fetch("cust_9A33XWu170gUtm")
   """
-  @spec fetch(String.t()) :: {:ok, t()} | {:error, RazorpayEx.Error.t()}
-  def fetch(id) when is_binary(id) and id != "" do
-    Client.request(:get, "/customers/#{URI.encode_www_form(id)}")
+  @spec fetch(String.t(), keyword()) :: {:ok, t()} | {:error, RazorpayEx.Error.t()}
+  def fetch(id, opts \\ [])
+
+  def fetch(id, opts) when is_binary(id) and id != "" do
+    Client.request(:get, "/customers/#{URI.encode_www_form(id)}", %{}, opts)
   end
 
-  def fetch(_id), do: {:error, RazorpayEx.Error.new(:bad_request, "Invalid customer ID", 400)}
+  def fetch(_id, _opts),
+    do: {:error, RazorpayEx.Error.new(:bad_request, "Invalid customer ID", 400)}
 
   @doc """
   Updates a customer.
@@ -103,12 +111,14 @@ defmodule RazorpayEx.Customer do
         notes: %{updated_at: "2024-01-01"}
       })
   """
-  @spec update(String.t(), map()) :: {:ok, t()} | {:error, RazorpayEx.Error.t()}
-  def update(id, params) when is_binary(id) and id != "" do
-    Client.request(:put, "/customers/#{URI.encode_www_form(id)}", params)
+  @spec update(String.t(), map(), keyword()) :: {:ok, t()} | {:error, RazorpayEx.Error.t()}
+  def update(id, params, opts \\ [])
+
+  def update(id, params, opts) when is_binary(id) and id != "" do
+    Client.request(:put, "/customers/#{URI.encode_www_form(id)}", params, opts)
   end
 
-  def update(_id, _params),
+  def update(_id, _params, _opts),
     do: {:error, RazorpayEx.Error.new(:bad_request, "Invalid customer ID", 400)}
 
   @doc """
@@ -123,8 +133,8 @@ defmodule RazorpayEx.Customer do
       # List first 10 customers
       {:ok, customers} = RazorpayEx.Customer.all(%{count: 10})
   """
-  @spec all(map()) :: {:ok, list(t())} | {:error, RazorpayEx.Error.t()}
-  def all(params \\ %{}) do
-    Client.request(:get, "/customers", %{}, params: params)
+  @spec all(map(), keyword()) :: {:ok, list(t())} | {:error, RazorpayEx.Error.t()}
+  def all(params \\ %{}, opts \\ []) do
+    Client.request(:get, "/customers", %{}, Keyword.put(opts, :params, params))
   end
 end
