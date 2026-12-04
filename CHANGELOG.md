@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.6.0] - 2026-12-05
+
+### Added
+- `RazorpayEx.Plan` — `create/2`, `fetch/2`, `all/2`. A plan is the shape of a
+  subscription: how much, how often, for how many cycles
+- `RazorpayEx.Subscription` — `create/2`, `fetch/2`, `all/2`, `cancel/3`,
+  `edit/3`, `pending_update/2`, `cancel_scheduled_changes/2`, `pause/3`,
+  `resume/3`, `delete_offer/3`. Ported from the Ruby SDK's
+  `Razorpay::Subscription`, including `retrieve_scheduled_changes` and
+  `cancel_scheduled_changes`
+- Both resources take request options, so per-request credentials work the same
+  way as in the other resources
+
+### Verified against test mode
+- `Plan.create` → `plan_U88MMVmhLZpfal`, monthly, interval 1, ₹300
+- `Plan.fetch`, `Plan.all` → correct
+- `Subscription.create` → `sub_U88MccV6LOu5iE`, status `created`, total 12
+- `Subscription.fetch`, `Subscription.all` → correct
+- `Subscription.cancel` reached the API and returned Razorpay's own refusal
+  (`Subscription cannot be cancelled since no billing cycle is going on`),
+  which confirms the path and the error mapping. The state transitions need an
+  authorised subscription, which a bare test account cannot create
+
 ## [0.5.1] - 2026-12-05
 
 ### Fixed

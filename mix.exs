@@ -1,7 +1,7 @@
 defmodule RazorpayEx.MixProject do
   use Mix.Project
 
-  @version "0.5.1"
+  @version "0.6.0"
   @source_url "https://github.com/sdwarak/razorpay_ex"
   @description "Elixir client for RazorpayEx API - Unofficial library for RazorpayEx payment gateway"
 
@@ -96,7 +96,9 @@ defmodule RazorpayEx.MixProject do
           RazorpayEx.Payment,
           RazorpayEx.Order,
           RazorpayEx.Refund,
-          RazorpayEx.Customer
+          RazorpayEx.Customer,
+          RazorpayEx.Plan,
+          RazorpayEx.Subscription
         ],
         Errors: [
           RazorpayEx.Errors.BadRequestError,
