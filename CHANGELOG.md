@@ -12,6 +12,15 @@
   `update/3`; `Order.fetch/2`, `all/2`, `update/3`, `payments/3`;
   `Refund.fetch/2`, `all/2`, `for_payment/3`; `Customer.create/2`, `fetch/2`,
   `update/3`, `all/2`. Old arities still compile
+- **Removed the idempotency option from orders and payments.** 0.5.0 sent
+  `X-Razorpay-Idempotency-Key` on `Order.create/2` and `Payment.capture/3`.
+  Razorpay ignores it: `POST /orders` and `POST /payments/:id/capture` declare no
+  idempotency header in the OpenAPI spec, and a live test against test mode
+  created two different orders from the same key. Sending a header that is
+  silently ignored is worse than sending none, because it invites a retry that
+  duplicates a charge. Both functions now document that `retry:` must stay at
+  zero. `Refund.create/3` keeps `X-Refund-Idempotency`, which Razorpay does
+  support
 
 ## [0.5.0] - 2026-12-05
 

@@ -173,29 +173,7 @@ defmodule RazorpayEx.SecurityTest do
   end
 
   describe "idempotency headers (SEC-09)" do
-    test "Order.create sends X-Razorpay-Idempotency-Key" do
-      expect(RazorpayEx.HttpClientMock, :request, fn :post, _url, _b, headers, _o ->
-        assert {"x-razorpay-idempotency-key", "order-1"} =
-                 List.keyfind(headers, "x-razorpay-idempotency-key", 0)
-
-        {:ok, %{status_code: 200, body: ~s({"id":"order_1","entity":"order"}), headers: []}}
-      end)
-
-      assert {:ok, _} = Order.create(%{amount: 100}, idempotency_key: "order-1")
-    end
-
-    test "Payment.capture sends X-Razorpay-Idempotency-Key" do
-      expect(RazorpayEx.HttpClientMock, :request, fn :post, _url, _b, headers, _o ->
-        assert {"x-razorpay-idempotency-key", "capture-1"} =
-                 List.keyfind(headers, "x-razorpay-idempotency-key", 0)
-
-        {:ok, %{status_code: 200, body: ~s({"id":"pay_1","entity":"payment"}), headers: []}}
-      end)
-
-      assert {:ok, _} = Payment.capture("pay_1", 100, idempotency_key: "capture-1")
-    end
-
-    test "Refund.create keeps its own header" do
+    test "Refund.create sends X-Refund-Idempotency" do
       expect(RazorpayEx.HttpClientMock, :request, fn :post, _url, _b, headers, _o ->
         assert {"x-refund-idempotency", "refund-1"} =
                  List.keyfind(headers, "x-refund-idempotency", 0)
@@ -204,6 +182,16 @@ defmodule RazorpayEx.SecurityTest do
       end)
 
       assert {:ok, _} = Refund.create("pay_1", %{amount: 100}, idempotency_key: "refund-1")
+    end
+
+    test "Order.create sends no idempotency header, because the API has none" do
+      expect(RazorpayEx.HttpClientMock, :request, fn :post, _url, _b, headers, _o ->
+        refute List.keyfind(headers, "x-razorpay-idempotency-key", 0)
+        refute List.keyfind(headers, "idempotency-key", 0)
+        {:ok, %{status_code: 200, body: ~s({"id":"order_1","entity":"order"}), headers: []}}
+      end)
+
+      assert {:ok, _} = Order.create(%{amount: 100})
     end
   end
 

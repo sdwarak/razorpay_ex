@@ -11,7 +11,7 @@ defmodule RazorpayEx.Payment do
   See: https://razorpay.com/docs/api/payments/
   """
 
-  alias RazorpayEx.{Client, Idempotency}
+  alias RazorpayEx.Client
 
   @type t :: %__MODULE__{
           id: String.t() | nil,
@@ -122,10 +122,10 @@ defmodule RazorpayEx.Payment do
 
   ## Options
 
-    - `:idempotency_key` - sent as `X-Razorpay-Idempotency-Key`. Reuse the same
-      key when retrying so a payment is never captured twice. With a key
-      present, `retry:` is safe
-    - `:retry` - number of transport retries
+    - `:key_id`, `:key_secret`, `:access_token` - per-request credentials, for a
+      multi-tenant application that serves several merchants
+    - `:retry` - transport retries. **Leave this at zero.** Razorpay's capture
+      endpoint has no idempotency header, so a retried capture can capture twice
 
   ## Examples
 
@@ -134,24 +134,13 @@ defmodule RazorpayEx.Payment do
 
       # Capture partial amount
       {:ok, payment} = RazorpayEx.Payment.capture("pay_29QQoUBi66xm2f", 25000)
-
-      # Safe to retry: the same key returns the same capture
-      {:ok, payment} =
-        RazorpayEx.Payment.capture("pay_29QQoUBi66xm2f", 50000,
-          idempotency_key: "capture-9b2f1a", retry: 3
-        )
   """
   @spec capture(String.t(), integer(), keyword()) ::
           {:ok, t()} | {:error, RazorpayEx.Error.t()}
   def capture(id, amount, opts \\ [])
 
   def capture(id, amount, opts) when is_binary(id) and id != "" do
-    Client.request(
-      :post,
-      "/payments/#{URI.encode_www_form(id)}/capture",
-      %{amount: amount},
-      Idempotency.opts(opts)
-    )
+    Client.request(:post, "/payments/#{URI.encode_www_form(id)}/capture", %{amount: amount}, opts)
   end
 
   def capture(_id, _amount, _opts),
