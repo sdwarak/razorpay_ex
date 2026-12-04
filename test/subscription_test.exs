@@ -76,11 +76,11 @@ defmodule RazorpayEx.SubscriptionTest do
     test "cancel posts to the cancel path with the params" do
       expect(RazorpayEx.HttpClientMock, :request, fn :post, url, body, _h, _o ->
         assert url == "https://api.razorpay.com/v1/subscriptions/sub_1/cancel"
-        assert Jason.decode!(body)["cancel_at_cycle_end"] == true
+        assert Jason.decode!(body)["cancel_at_cycle_end"] == 1
         ok(~s({"id":"sub_1","entity":"subscription","status":"active"}))
       end)
 
-      assert {:ok, sub} = Subscription.cancel("sub_1", %{cancel_at_cycle_end: true})
+      assert {:ok, sub} = Subscription.cancel("sub_1", %{cancel_at_cycle_end: 1})
       assert sub.status == "active"
     end
 

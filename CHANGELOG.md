@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.6.1] - 2026-12-05
+
+### Fixed
+- **`Subscription.cancel/3` documents `cancel_at_cycle_end` as an integer.**
+  Razorpay's schema is `{"type": "integer", "enum": [0, 1]}`. Sending `true` is
+  accepted and silently ignored: the call returns 200, the subscription stays
+  `active`, and `has_scheduled_changes` stays `false`. Verified against test
+  mode with a real authorised subscription — `true` scheduled nothing, `0`
+  cancelled immediately. The docs and the example now use `1`/`0`
+
+### Verified against test mode, with a real payment
+- Subscription authorised with a test card: `status=active`, `paid_count=1`,
+  `payment_method="card"`
+- `pause/3` → `paused`
+- `resume/3` → `active`
+- `cancel/3` with no params → `cancelled`, `ended_at` set
+- `pending_update/2` → `BAD_REQUEST_ERROR: No Pending update for this
+  subscription`, which is correct when nothing is scheduled
+
 ## [0.6.0] - 2026-12-05
 
 ### Added

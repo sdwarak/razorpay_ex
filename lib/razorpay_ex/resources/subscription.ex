@@ -132,14 +132,24 @@ defmodule RazorpayEx.Subscription do
   ## Parameters
 
     - `id`: subscription ID
-    - `params`: `%{cancel_at_cycle_end: true}` to let the current cycle finish,
-      or `%{}` to cancel immediately
+    - `params`: `%{cancel_at_cycle_end: 1}` to let the current cycle finish, or
+      `%{cancel_at_cycle_end: 0}` (or `%{}`) to cancel immediately
+
+  ## `cancel_at_cycle_end` is an integer, not a boolean
+
+  Razorpay's schema is `{"type": "integer", "enum": [0, 1]}`. Sending `true`
+  is accepted and silently ignored: the call returns 200, the subscription stays
+  `active`, and `has_scheduled_changes` stays `false`. Verified against test
+  mode — `true` scheduled nothing, `0` cancelled immediately.
 
   ## Examples
 
       # Stop at the end of the paid cycle
       {:ok, subscription} =
-        RazorpayEx.Subscription.cancel("sub_9A33XWu170gUtm", %{cancel_at_cycle_end: true})
+        RazorpayEx.Subscription.cancel("sub_9A33XWu170gUtm", %{cancel_at_cycle_end: 1})
+
+      # Stop now
+      {:ok, subscription} = RazorpayEx.Subscription.cancel("sub_9A33XWu170gUtm")
   """
   @spec cancel(String.t(), map(), keyword()) :: {:ok, t()} | {:error, RazorpayEx.Error.t()}
   def cancel(id, params \\ %{}, opts \\ [])
