@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.1] - 2026-12-05
+
+### Fixed
+- **Every resource function accepts request options.** 0.5.0 shipped
+  `require_explicit_credentials` but no way to satisfy it: `Payment.fetch/1`,
+  `Order.fetch/1` and the rest could not pass a credential, so turning the guard
+  on made every resource call return `MISSING_CREDENTIALS`. The options are now
+  threaded through:
+  `Payment.fetch/2`, `all/2`, `card/2`, `bank_transfer/2`, `refresh/2`,
+  `update/3`; `Order.fetch/2`, `all/2`, `update/3`, `payments/3`;
+  `Refund.fetch/2`, `all/2`, `for_payment/3`; `Customer.create/2`, `fetch/2`,
+  `update/3`, `all/2`. Old arities still compile
+
 ## [0.5.0] - 2026-12-05
 
 ### Security
