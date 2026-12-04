@@ -98,11 +98,23 @@ defmodule RazorpayEx.ResilienceTest do
                Client.request(:get, "/payments", %{}, retry: 1, retry_delay: 0)
     end
 
-    test "retries 409 Conflict (a request that is still being processed)" do
+    test "does not retry a POST without an idempotency key" do
+      # One response only: a second call would fail the Mox expectation.
+      sequence([ok("{}", 409)])
+
+      assert {:error, %{code: "HTTP_409"}} =
+               Client.request(:post, "/payments/pay_1/capture", %{}, retry: 3, retry_delay: 0)
+    end
+
+    test "retries a POST that carries an idempotency key" do
       sequence([ok("{}", 409), ok("[]")])
 
       assert {:ok, []} =
-               Client.request(:post, "/payments/pay_1/capture", %{}, retry: 1, retry_delay: 0)
+               Client.request(:post, "/payments/pay_1/capture", %{},
+                 retry: 1,
+                 retry_delay: 0,
+                 headers: [{"X-Razorpay-Idempotency-Key", "capture-1"}]
+               )
     end
 
     test "does not retry client errors" do

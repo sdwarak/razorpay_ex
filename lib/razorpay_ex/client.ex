@@ -95,7 +95,8 @@ defmodule RazorpayEx.Client do
   @spec raw_request(http_method, String.t(), map(), request_options()) ::
           {:ok, map()} | {:error, Error.t()}
   def raw_request(method, path, data \\ %{}, opts \\ []) do
-    with :ok <- ensure_secure_base(opts) do
+    with :ok <- ensure_secure_base(opts),
+         :ok <- ensure_credentials(opts) do
       url = build_url(path, opts) |> append_query(Keyword.get(opts, :params, %{}))
 
       headers = build_headers(opts)
@@ -108,7 +109,11 @@ defmodule RazorpayEx.Client do
         url: url,
         body: body,
         headers: headers,
-        options: [timeout: timeout, recv_timeout: timeout]
+        options: [timeout: timeout, recv_timeout: timeout],
+        # A POST or PATCH may only be retried when the caller supplied an
+        # idempotency key; otherwise a retry can create a second order or
+        # capture a payment twice.
+        retryable: idempotent?(method, headers)
       }
 
       transport
@@ -121,6 +126,19 @@ defmodule RazorpayEx.Client do
         {:error, _reason} -> {:error, Error.new(:network_error, "HTTP request failed")}
       end
     end
+  end
+
+  @idempotent_methods [:get, :put, :delete]
+
+  @idempotency_headers [
+    "idempotency-key",
+    "x-razorpay-idempotency-key",
+    "x-refund-idempotency"
+  ]
+
+  defp idempotent?(method, headers) do
+    method in @idempotent_methods or
+      Enum.any?(headers, fn {key, _value} -> key in @idempotency_headers end)
   end
 
   # A payments client must never put a key secret on the wire in cleartext.
@@ -151,6 +169,30 @@ defmodule RazorpayEx.Client do
     end
   end
 
+  # When the client is configured for multi-tenant use, a request without its
+  # own credentials is refused rather than silently signed with the platform
+  # key. That silent fallback is how a charge lands on the wrong account.
+  defp ensure_credentials(opts) do
+    if Config.require_explicit_credentials?() do
+      explicit? =
+        Keyword.get(opts, :access_token) ||
+          (Keyword.get(opts, :key_id) && Keyword.get(opts, :key_secret))
+
+      if explicit? do
+        :ok
+      else
+        {:error,
+         Error.new(
+           :missing_credentials,
+           "This client requires per-request credentials. Pass key_id and key_secret " <>
+             "(or access_token) in the request options."
+         )}
+      end
+    else
+      :ok
+    end
+  end
+
   # Private functions
 
   # A request is retried only when the caller opted in with `retry: n`. Retrying
@@ -161,7 +203,7 @@ defmodule RazorpayEx.Client do
     result = perform(transport)
     log_request(transport, result, System.monotonic_time(:millisecond) - started)
 
-    if retries_left > 0 and retryable?(result) do
+    if retries_left > 0 and transport.retryable and retryable?(result) do
       Process.sleep(retry_delay(result, delay))
       attempt(transport, retries_left - 1, min(delay * 2, @max_retry_delay))
     else

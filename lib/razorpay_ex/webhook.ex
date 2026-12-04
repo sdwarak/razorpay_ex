@@ -93,21 +93,45 @@ defmodule RazorpayEx.Webhook do
       signature = Razorpay.Webhook.extract_signature(%{"x-razorpay-signature" => "sig_123"})
   """
   @spec extract_signature(map() | keyword()) :: String.t() | nil
-  def extract_signature(headers) when is_map(headers) do
-    Enum.find_value(headers, fn {k, v} -> match_signature_header(k, v) end)
+  def extract_signature(headers), do: extract_header(headers, "x-razorpay-signature")
+
+  @doc """
+  Extracts the webhook event id from headers.
+
+  Razorpay sends `x-razorpay-event-id` with every delivery and reuses it when it
+  retries. A valid signature proves the payload came from Razorpay; it does not
+  prove this is the first time you have seen it. Store the event id and ignore a
+  second delivery with the same one, or a captured webhook can be replayed
+  forever.
+
+  ## Examples
+
+      event_id = RazorpayEx.Webhook.event_id(conn.req_headers)
+
+      if Repo.get_by(Delivery, event_id: event_id) do
+        send_resp(conn, 200, "already handled")
+      else
+        # handle it, then record the id
+      end
+  """
+  @spec event_id(map() | keyword()) :: String.t() | nil
+  def event_id(headers), do: extract_header(headers, "x-razorpay-event-id")
+
+  defp extract_header(headers, name) when is_map(headers) do
+    Enum.find_value(headers, fn {k, v} -> match_header(k, v, name) end)
   end
 
-  def extract_signature(headers) when is_list(headers) do
+  defp extract_header(headers, name) when is_list(headers) do
     Enum.find_value(headers, fn
-      {k, v} -> match_signature_header(k, v)
+      {k, v} -> match_header(k, v, name)
       _ -> nil
     end)
   end
 
-  def extract_signature(_headers), do: nil
+  defp extract_header(_headers, _name), do: nil
 
-  defp match_signature_header(key, value) do
-    if String.downcase(to_string(key)) == "x-razorpay-signature" do
+  defp match_header(key, value, name) do
+    if String.downcase(to_string(key)) == name do
       unwrap_header_value(value)
     end
   end

@@ -10,7 +10,7 @@ defmodule RazorpayEx.Order do
   See: https://razorpay.com/docs/api/orders/
   """
 
-  alias RazorpayEx.Client
+  alias RazorpayEx.{Client, Idempotency}
 
   @type t :: %__MODULE__{
           id: String.t() | nil,
@@ -63,6 +63,13 @@ defmodule RazorpayEx.Order do
     - `notes`: Additional notes
     - `method`: Allowed payment methods
 
+  ## Options
+
+    - `:idempotency_key` - sent as `X-Razorpay-Idempotency-Key`. Reuse the same
+      key when retrying so an order is never created twice. With a key present,
+      `retry:` is safe
+    - `:retry` - number of transport retries
+
   ## Examples
 
       {:ok, order} = RazorpayEx.Order.create(%{
@@ -74,10 +81,17 @@ defmodule RazorpayEx.Order do
           customer_name: "John Doe"
         }
       })
+
+      # Safe to retry: the same key returns the same order
+      {:ok, order} =
+        RazorpayEx.Order.create(
+          %{amount: 50000, currency: "INR"},
+          idempotency_key: "order-8f14e45f", retry: 3
+        )
   """
-  @spec create(map()) :: {:ok, t()} | {:error, RazorpayEx.Error.t()}
-  def create(params) do
-    Client.request(:post, "/orders", params)
+  @spec create(map(), keyword()) :: {:ok, t()} | {:error, RazorpayEx.Error.t()}
+  def create(params, opts \\ []) do
+    Client.request(:post, "/orders", params, Idempotency.opts(opts))
   end
 
   @doc """

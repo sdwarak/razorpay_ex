@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.5.0] - 2026-12-05
+
+### Security
+- **Retries no longer duplicate a charge.** A POST or PATCH is retried only when
+  the request carries an idempotency key. Previously `retry: 3` on
+  `Order.create/2` or `Payment.capture/3` resent the request on a 5xx or 429,
+  which can create a second order or capture a payment twice. GET, PUT and
+  DELETE are still retried freely
+- **`require_explicit_credentials`** (new, default `false`). When true, a request
+  without its own `key_id`/`key_secret` (or `access_token`) returns
+  `{:error, %RazorpayEx.Error{code: "MISSING_CREDENTIALS"}}` instead of silently
+  signing with the configured key. Set it in a multi-tenant application, where
+  the silent fallback charges the wrong merchant
+- `RazorpayEx.Webhook.event_id/1` reads `x-razorpay-event-id`, so a replayed
+  webhook can be recognised. A valid signature proves the payload came from
+  Razorpay; it does not prove it is the first delivery
+- `RazorpayEx.Utility` documents what a valid signature does **not** prove: the
+  order must still be checked for ownership and amount before fulfilment
+
+### Added
+- `:idempotency_key` on `Order.create/2` and `Payment.capture/3`, sent as
+  `X-Razorpay-Idempotency-Key`. `Refund.create/3` keeps its own
+  `X-Refund-Idempotency` header
+- `RazorpayEx.Idempotency`, the shared header helper
+
+### Changed
+- `Order.create/1` is now `Order.create/2` and `Payment.capture/2` is now
+  `Payment.capture/3`; both keep their old arity through a default argument, so
+  existing calls compile unchanged
+
 ## [0.4.1] - 2026-12-05
 
 ### Security

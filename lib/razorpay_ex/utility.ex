@@ -20,6 +20,24 @@ defmodule RazorpayEx.Utility do
   (`RazorpayEx.Config.key_secret/0`); pass it explicitly if you keep it
   elsewhere.
 
+  ## What a valid signature does not prove
+
+  A valid signature proves that Razorpay signed `<order_id>|<payment_id>`. It
+  does not prove that the order is yours, that it belongs to this user, or that
+  the amount matches what you asked for. Check those yourself before you fulfil
+  anything:
+
+      with true <- RazorpayEx.Utility.verify_payment_signature(params),
+           %Order{} = order <- Repo.get_by(Order, razorpay_id: params["razorpay_order_id"]),
+           true <- order.user_id == conn.assigns.current_user.id,
+           true <- order.amount_paise == expected_amount do
+        fulfil(order)
+      else
+        _ -> send_resp(conn, 400, "invalid payment")
+      end
+
+  A signature check alone is not a payment check.
+
   ## Examples
 
       # In a Phoenix controller, from the Checkout handler

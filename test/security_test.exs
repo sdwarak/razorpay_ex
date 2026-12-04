@@ -143,6 +143,79 @@ defmodule RazorpayEx.SecurityTest do
     end
   end
 
+  describe "explicit credentials in multi-tenant mode (SEC-08)" do
+    test "refuses a request with no per-request credentials" do
+      Application.put_env(:razorpay_ex, :require_explicit_credentials, true)
+
+      assert {:error, %RazorpayEx.Error{code: "MISSING_CREDENTIALS"}} =
+               Client.request(:get, "/payments")
+    after
+      Application.delete_env(:razorpay_ex, :require_explicit_credentials)
+    end
+
+    test "accepts a request that carries its own credentials" do
+      Application.put_env(:razorpay_ex, :require_explicit_credentials, true)
+
+      expect(RazorpayEx.HttpClientMock, :request, fn :get, _url, _b, headers, _o ->
+        assert {"authorization", "Basic " <> encoded} = List.keyfind(headers, "authorization", 0)
+        assert Base.decode64!(encoded) == "tenant_key:tenant_secret"
+        {:ok, %{status_code: 200, body: "[]", headers: []}}
+      end)
+
+      assert {:ok, []} =
+               Client.request(:get, "/payments", %{},
+                 key_id: "tenant_key",
+                 key_secret: "tenant_secret"
+               )
+    after
+      Application.delete_env(:razorpay_ex, :require_explicit_credentials)
+    end
+  end
+
+  describe "idempotency headers (SEC-09)" do
+    test "Order.create sends X-Razorpay-Idempotency-Key" do
+      expect(RazorpayEx.HttpClientMock, :request, fn :post, _url, _b, headers, _o ->
+        assert {"x-razorpay-idempotency-key", "order-1"} =
+                 List.keyfind(headers, "x-razorpay-idempotency-key", 0)
+
+        {:ok, %{status_code: 200, body: ~s({"id":"order_1","entity":"order"}), headers: []}}
+      end)
+
+      assert {:ok, _} = Order.create(%{amount: 100}, idempotency_key: "order-1")
+    end
+
+    test "Payment.capture sends X-Razorpay-Idempotency-Key" do
+      expect(RazorpayEx.HttpClientMock, :request, fn :post, _url, _b, headers, _o ->
+        assert {"x-razorpay-idempotency-key", "capture-1"} =
+                 List.keyfind(headers, "x-razorpay-idempotency-key", 0)
+
+        {:ok, %{status_code: 200, body: ~s({"id":"pay_1","entity":"payment"}), headers: []}}
+      end)
+
+      assert {:ok, _} = Payment.capture("pay_1", 100, idempotency_key: "capture-1")
+    end
+
+    test "Refund.create keeps its own header" do
+      expect(RazorpayEx.HttpClientMock, :request, fn :post, _url, _b, headers, _o ->
+        assert {"x-refund-idempotency", "refund-1"} =
+                 List.keyfind(headers, "x-refund-idempotency", 0)
+
+        {:ok, %{status_code: 200, body: ~s({"id":"rfnd_1","entity":"refund"}), headers: []}}
+      end)
+
+      assert {:ok, _} = Refund.create("pay_1", %{amount: 100}, idempotency_key: "refund-1")
+    end
+  end
+
+  describe "webhook replay protection (SEC-10)" do
+    test "event_id reads x-razorpay-event-id, case-insensitively" do
+      assert Webhook.event_id(%{"X-Razorpay-Event-Id" => "evt_1"}) == "evt_1"
+      assert Webhook.event_id([{"x-razorpay-event-id", ["evt_2"]}]) == "evt_2"
+      assert Webhook.event_id(%{"other" => "x"}) == nil
+      assert Webhook.event_id(nil) == nil
+    end
+  end
+
   describe "transport security (SEC-07)" do
     test "refuses a non-HTTPS base URL" do
       Application.put_env(:razorpay_ex, :api_base_url, "http://api.razorpay.com/v1")

@@ -254,6 +254,19 @@ defmodule RazorpayEx.Config do
   end
 
   @doc """
+  Returns whether a request must carry its own credentials.
+
+  When true, a request without `key_id`/`key_secret` (or `access_token`) is
+  refused instead of being signed with the configured key. Set this in a
+  multi-tenant application, where one process serves several merchants and a
+  silent fallback would charge the wrong account.
+  """
+  @spec require_explicit_credentials?() :: boolean()
+  def require_explicit_credentials? do
+    Application.get_env(:razorpay_ex, :require_explicit_credentials, false)
+  end
+
+  @doc """
   Returns whether logging is enabled.
   """
   @spec enable_logging() :: boolean()

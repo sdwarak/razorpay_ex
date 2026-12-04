@@ -9,7 +9,7 @@ defmodule RazorpayEx.Refund do
   See: https://razorpay.com/docs/api/refunds/
   """
 
-  alias RazorpayEx.Client
+  alias RazorpayEx.{Client, Idempotency}
 
   @type t :: %__MODULE__{
           id: String.t() | nil,
@@ -169,14 +169,6 @@ defmodule RazorpayEx.Refund do
 
   # Razorpay scopes idempotency per endpoint, and refunds use their own header.
   defp idempotency_opts(opts) do
-    case Keyword.pop(opts, :idempotency_key) do
-      {nil, opts} ->
-        opts
-
-      {key, opts} ->
-        header = {"X-Refund-Idempotency", to_string(key)}
-        existing = Keyword.get(opts, :headers, [])
-        Keyword.put(opts, :headers, [header | List.wrap(existing)])
-    end
+    Idempotency.opts(opts, "X-Refund-Idempotency")
   end
 end
